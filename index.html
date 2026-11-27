@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ROYAL CHECKERS" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="ROYAL CHECKERS" />
+  <meta name="description" content="Multi-variant Checkers & Draughts game (Turkish, International, Brazilian, Spanish, Russian, Italian, American) with procedural AI music, custom sides & colors, PWA support, and monetization hooks." />
+  <title>ROYAL // CHECKERS — Multi-Variant Edition</title>
+  <style>
+    :root {
+      --bg-dark: #070a10;
+      --bg-panel: #101622;
+      --bg-card: #172030;
+      --border: rgba(245, 196, 81, 0.25);
+      --gold: #f5c451;
+      --gold-dim: rgba(245, 196, 81, 0.16);
+      --board-light: #263248;
+      --board-dark: #111827;
+      --board-highlight: rgba(245, 196, 81, 0.34);
+      --emerald: #2ecc71;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+      /* Dynamic Piece Palettes */
+      --p1-light: #ff6b78;
+      --p1-main: #e63946;
+      --p1-dark: #9e1b26;
+      --p1-border: #ffb3ba;
+      --p1-crown: #f5c451;
+      --p1-text: #ffffff;
+
+      --p2-light: #ffffff;
+      --p2-main: #f1faee;
+      --p2-dark: #b8c4d4;
+      --p2-border: #ffffff;
+      --p2-crown: #b45309;
+      --p2-text: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #131c2e 0%, var(--bg-dark) 70%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      padding:
+        calc(8px + env(safe-area-inset-top))
+        calc(10px + env(safe-area-inset-right))
+        calc(8px + env(safe-area-inset-bottom))
+        calc(10px + env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-wrap {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--gold);
+      font-size: 0.88rem;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.96);
+      background: var(--gold-dim);
+    }
+
+    .chip-btn.gold {
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .chip-btn.active-music {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* Score & Turn HUD */
+    .hud-panel {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .player-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .player-box.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+    }
+
+    .player-box.right {
+      text-align: right;
+      align-items: flex-end;
+    }
+
+    .player-name {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .player-box.active .player-name {
+      color: var(--gold);
+    }
+
+    .player-count {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .turn-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* Controls Rows */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .controls-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .btn-new {
+      background: linear-gradient(135deg, var(--gold), #e0a82e);
+      color: #090d16;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .btn-new:active {
+      transform: scale(0.97);
+    }
+
+    /* Board Container */
+    .board-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #0b0f19;
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 5px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      display: grid;
+      gap: 0;
+    }
+
+    .cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .cell.light {
+      background: var(--board-light);
+    }
+
+    .cell.dark {
+      background: var(--board-dark);
+    }
+
+    .cell.selected {
+      background: var(--board-highlight);
+      box-shadow: inset 0 0 0 2px var(--gold);
+    }
+
+    .cell.valid-move::after {
+      content: "";
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: rgba(46, 204, 113, 0.78);
+      box-shadow: 0 0 10px rgba(46, 204, 113, 0.65);
+      pointer-events: none;
+    }
+
+    .cell.valid-capture::after {
+      content: "";
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      border: 2.5px dashed var(--gold);
+      background: rgba(230, 57, 70, 0.25);
+      pointer-events: none;
+    }
+
+    /* Checkers Pieces */
+    .piece {
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      transition: transform 0.12s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .piece.p1 {
+      background: radial-gradient(circle at 32% 28%, var(--p1-light), var(--p1-main) 58%, var(--p1-dark));
+      border: 2px solid var(--p1-border);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.3);
+      color: var(--p1-text);
+    }
+
+    .piece.p2 {
+      background: radial-gradient(circle at 32% 28%, var(--p2-light), var(--p2-main) 58%, var(--p2-dark));
+      border: 2px solid var(--p2-border);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.65);
+      color: var(--p2-text);
+    }
+
+    .piece.king::before {
+      content: "♔";
+      line-height: 1;
+      font-size: clamp(0.72rem, 3vw, 1.25rem);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .piece.p1.king::before {
+      color: var(--p1-crown);
+    }
+
+    .piece.p2.king::before {
+      color: var(--p2-crown);
+    }
+
+    .cell.selected .piece {
+      transform: scale(1.08);
+    }
+
+    /* Helper Banner */
+    .info-strip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-strip strong {
+      color: var(--text-main);
+    }
+
+    /* Ad Banner Slot */
+    .ad-banner {
+      width: 100%;
+      max-width: 540px;
+      min-height: 46px;
+      background: rgba(16, 22, 34, 0.92);
+      border: 1px dashed rgba(245, 196, 81, 0.35);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .ad-banner.hidden {
+      display: none;
+    }
+
+    .ad-tag {
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-panel);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--gold);
+    }
+
+    .modal-text {
+      margin: 0;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .guide-box {
+      background: var(--bg-card);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.76rem;
+      line-height: 1.42;
+      color: var(--text-muted);
+    }
+
+    .guide-box strong {
+      color: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-ghost {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-gold {
+      flex: 1;
+      background: var(--gold);
+      border: none;
+      color: #090d16;
+      border-radius: 8px;
+      padding: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span>♔ ROYAL CHECKERS</span>
+      </div>
+      <div class="top-actions">
+        <button class="chip-btn active-music" id="musicBtn">BGM:ON</button>
+        <button class="chip-btn" id="sfxBtn">SFX:ON</button>
+        <button class="chip-btn gold" id="installBtn">INSTALL</button>
+        <button class="chip-btn" id="monetizeBtn">ADS/STORE</button>
+      </div>
+    </header>
+
+    <!-- Score & Turn HUD -->
+    <section class="hud-panel">
+      <div class="player-box active" id="p1Box">
+        <span class="player-name" id="p1Label">YOU (BOTTOM)</span>
+        <span class="player-count" id="p1Count">12</span>
+      </div>
+      <div class="turn-pill" id="turnPill">YOUR TURN</div>
+      <div class="player-box right" id="p2Box">
+        <span class="player-name" id="p2Label">AI (TOP)</span>
+        <span class="player-count" id="p2Count">12</span>
+      </div>
+    </section>
+
+    <!-- Variant, Mode & AI Controls -->
+    <section class="controls-grid">
+      <select id="variantSelect" aria-label="Checkers Variant">
+        <option value="american">AMERICAN / ENGLISH (8×8)</option>
+        <option value="international">INTERNATIONAL (10×10)</option>
+        <option value="brazilian">BRAZILIAN (8×8)</option>
+        <option value="spanish">SPANISH DAMAS (8×8)</option>
+        <option value="turkish">TURKISH DAMA (8×8 ORTHO)</option>
+        <option value="russian">RUSSIAN SHASHKI (8×8)</option>
+        <option value="italian">ITALIAN DAMA (8×8)</option>
+      </select>
+      <select id="modeSelect" aria-label="Game Mode">
+        <option value="ai">1P VS AI</option>
+        <option value="pvp">2P PASS & PLAY</option>
+      </select>
+    </section>
+
+    <!-- Side, Color, Music & New Match Row -->
+    <section class="controls-grid">
+      <select id="sideSelect" aria-label="Player Side">
+        <option value="bottom_first">SIDE: BOTTOM (1ST MOVE)</option>
+        <option value="top_second">SIDE: TOP (2ND MOVE)</option>
+      </select>
+      <select id="colorThemeSelect" aria-label="Piece Color Theme">
+        <option value="crimson_ivory">COLORS: CRIMSON / IVORY</option>
+        <option value="obsidian_gold">COLORS: OBSIDIAN / GOLD</option>
+        <option value="emerald_pearl">COLORS: EMERALD / PEARL</option>
+        <option value="sapphire_rose">COLORS: SAPPHIRE / ROSE</option>
+      </select>
+    </section>
+
+    <section class="controls-row-3">
+      <select id="musicThemeSelect" aria-label="AI Music Style">
+        <option value="royal">AI MUSIC: ROYAL AMBIENT</option>
+        <option value="cyber">AI MUSIC: CYBER SYNTH</option>
+        <option value="zen">AI MUSIC: ZEN OUD</option>
+      </select>
+      <select id="diffSelect" aria-label="AI Difficulty">
+        <option value="easy">AI: EASY</option>
+        <option value="medium" selected>AI: MEDIUM</option>
+        <option value="hard">AI: HARD</option>
+      </select>
+      <button class="btn-new" id="newGameBtn">NEW MATCH</button>
+    </section>
+
+    <!-- Dynamic Board (8x8 or 10x10) -->
+    <main class="board-frame" id="board" role="grid" aria-label="Checkers Board"></main>
+
+    <!-- Status Strip -->
+    <div class="info-strip">
+      <span id="statusMsg">Ready</span>
+      <span id="movesCounter">MOVES: <strong>0</strong></span>
+    </div>
+  </div>
+
+  <!-- Bottom Banner Ad Slot -->
+  <footer class="ad-banner" id="adBanner">
+    <span><span class="ad-tag">AD SLOT</span> Banner Ready (320×50)</span>
+    <span id="adUnitPreview">ca-app-pub-XXXX/BANNER</span>
+  </footer>
+
+  <!-- Install / PWA Modal -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal-card">
+      <h2 class="modal-title">INSTALL & PLAY OFFLINE</h2>
+      <p class="modal-text">
+        Install <strong>ROYAL // CHECKERS</strong> as a standalone fullscreen app on Android or iPhone, or package it for the Google Play Store.
+      </p>
+      <div id="nativeInstallWrap" style="display:none;">
+        <button class="btn-gold" style="width:100%;" id="nativeInstallBtn">INSTALL APP NOW</button>
+      </div>
+      <div class="guide-box">
+        <strong>Android (Chrome):</strong> Tap <strong>⋮</strong> → <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+      </div>
+      <div class="guide-box">
+        <strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong> → <strong>Add</strong>.
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="closeInstallModal">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Play Store & Monetization Config Modal -->
+  <div class="modal-backdrop" id="monetizeModal">
+    <div class="modal-card">
+      <h2 class="modal-title">PLAY STORE & AD BRIDGE</h2>
+      <p class="modal-text">
+        Prepare your bundle for Google Play and preview ad/purchase behavior.
+      </p>
+      <div class="guide-box">
+        <strong>1. Build Signed .AAB:</strong> Host over HTTPS, configure Web App Manifest + Digital Asset Links, and build an Android App Bundle (<code>.aab</code>) via Bubblewrap (TWA) or Capacitor/Android Studio with Google Mobile Ads SDK.
+      </div>
+      <div class="guide-box">
+        <strong>2. Earn Revenue:</strong> Wire AdMob Banner & Interstitial/Rewarded ads through <code>AdBridge</code>, or add a one-time <em>Remove Ads</em> SKU in Google Play Billing.
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="toggleAdsBtn">TOGGLE BANNER</button>
+        <button class="btn-gold" id="simUnlockBtn">SIMULATE NO-ADS</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="closeMonetizeModal">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop" id="gameOverModal">
+    <div class="modal-card">
+      <h2 class="modal-title" id="winnerTitle">MATCH COMPLETE</h2>
+      <p class="modal-text" id="winnerSummary">Match finished.</p>
+      <div class="modal-actions">
+        <button class="btn-gold" id="playAgainBtn">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. PWA ENGINE (Procedural Icons, Web Manifest & Offline Service Worker)
+       ========================================================================= */
+    const PWA = (() => {
+      let deferredPrompt = null;
+
+      function makeIcon(size) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = "#070a10";
+        ctx.fillRect(0, 0, size, size);
+
+        const pad = size * 0.16;
+        const box = size - pad * 2;
+        ctx.strokeStyle = "#f5c451";
+        ctx.lineWidth = size * 0.035;
+        ctx.strokeRect(pad, pad, box, box);
+
+        ctx.fillStyle = "#e63946";
+        ctx.beginPath();
+        ctx.arc(size * 0.5, size * 0.52, size * 0.23, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f5c451";
+        ctx.font = `bold ${Math.round(size * 0.24)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("♔", size * 0.5, size * 0.54);
+
+        return c.toDataURL("image/png");
+      }
+
+      function init() {
+        const icon192 = makeIcon(192);
+        const icon512 = makeIcon(512);
+
+        const appleIcon = document.createElement("link");
+        appleIcon.rel = "apple-touch-icon";
+        appleIcon.href = icon192;
+        document.head.appendChild(appleIcon);
+
+        const fav = document.createElement("link");
+        fav.rel = "icon";
+        fav.type = "image/png";
+        fav.href = icon192;
+        document.head.appendChild(fav);
+
+        const manifest = {
+          name: "ROYAL // CHECKERS",
+          short_name: "Checkers",
+          description: "Multi-variant Checkers & Draughts game with AI music & custom themes.",
+          start_url: location.href,
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#070a10",
+          theme_color: "#070a10",
+          icons: [
+            { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+            { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+          const sw = `
+            const CACHE = "royal-checkers-multi-v1";
+            self.addEventListener("install", e => {
+              e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./"])));
+              self.skipWaiting();
+            });
+            self.addEventListener("fetch", e => {
+              e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+            });
+          `;
+          navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw], { type: "application/javascript" }))).catch(() => {});
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          document.getElementById("nativeInstallWrap").style.display = "block";
+        });
+
+        document.getElementById("nativeInstallBtn").addEventListener("click", async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          document.getElementById("installModal").classList.remove("open");
+        });
+      }
+
+      return { init };
+    })();
+
+    /* =========================================================================
+       2. MONETIZATION BRIDGE (AdMob / Web / Play Billing Hook Ready)
+       ========================================================================= */
+    const AdBridge = (() => {
+      const config = {
+        bannerUnitId: "ca-app-pub-3940256099942544/6300978111",
+        interstitialUnitId: "ca-app-pub-3940256099942544/1033173712",
+        adsRemoved: false,
+        bannerVisible: true
+      };
+
+      function refreshUI() {
+        const banner = document.getElementById("adBanner");
+        const label = document.getElementById("adUnitPreview");
+        if (config.adsRemoved || !config.bannerVisible) {
+          banner.classList.add("hidden");
+        } else {
+          banner.classList.remove("hidden");
+          label.textContent = config.bannerUnitId;
+        }
+      }
+
+      function onMatchEnd(matchesPlayed) {
+        if (config.adsRemoved) return;
+        if (window.AndroidAds && typeof window.AndroidAds.showInterstitial === "function") {
+          window.AndroidAds.showInterstitial(config.interstitialUnitId);
+        } else if (matchesPlayed % 2 === 0) {
+          console.log("[AdBridge] Interstitial ready:", config.interstitialUnitId);
+        }
+      }
+
+      function toggleBanner() {
+        config.bannerVisible = !config.bannerVisible;
+        refreshUI();
+      }
+
+      function toggleAdsRemoved() {
+        config.adsRemoved = !config.adsRemoved;
+        refreshUI();
+      }
+
+      return { refreshUI, onMatchEnd, toggleBanner, toggleAdsRemoved };
+    })();
+
+    /* =========================================================================
+       3. PROCEDURAL AI BACKGROUND MUSIC & SFX SYNTHESIZER
+       ========================================================================= */
+    const AudioEngine = (() => {
+      let ctx = null;
+      let sfxEnabled = true;
+      let musicEnabled = true;
+      let musicTimer = null;
+      let stepIndex = 0;
+      let currentStyle = "royal";
+
+      // Generative scales & chord progressions (Hz)
+      const STYLES = {
+        royal: {
+          tempoMs: 460,
+          wave: "sine",
+          padWave: "triangle",
+          notes: [196.00, 246.94, 293.66, 392.00, 329.63, 293.66, 220.00, 293.66],
+          bass: [98.00, 98.00, 110.00, 110.00, 130.81, 130.81, 146.83, 146.83]
+        },
+        cyber: {
+          tempoMs: 310,
+          wave: "triangle",
+          padWave: "sawtooth",
+          notes: [220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 261.63],
+          bass: [55.00, 55.00, 65.41, 65.41, 73.42, 73.42, 82.41, 82.41]
+        },
+        zen: {
+          tempoMs: 560,
+          wave: "sine",
+          padWave: "sine",
+          notes: [146.83, 174.61, 220.00, 261.63, 293.66, 261.63, 220.00, 174.61],
+          bass: [73.42, 73.42, 87.31, 87.31, 98.00, 98.00, 110.00, 110.00]
+        }
+      };
+
+      function getCtx() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!ctx) ctx = new AudioCtx();
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function playNote(freq, dur, type, gainPeak) {
+        const c = getCtx();
+        if (!c || !freq) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainPeak, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function tickMusic() {
+        if (!musicEnabled) return;
+        const cfg = STYLES[currentStyle] || STYLES.royal;
+        const idx = stepIndex % cfg.notes.length;
+        const melodyFreq = cfg.notes[idx] * (Math.random() > 0.85 ? 1.5 : 1);
+        const bassFreq = cfg.bass[idx];
+
+        playNote(melodyFreq, cfg.tempoMs / 950, cfg.wave, 0.032);
+        if (stepIndex % 2 === 0) {
+          playNote(bassFreq, (cfg.tempoMs * 2) / 1000, cfg.padWave, 0.024);
+        }
+        stepIndex++;
+      }
+
+      function startMusic() {
+        stopMusic();
+        if (!musicEnabled) return;
+        getCtx();
+        const cfg = STYLES[currentStyle] || STYLES.royal;
+        musicTimer = setInterval(tickMusic, cfg.tempoMs);
+      }
+
+      function stopMusic() {
+        if (musicTimer) {
+          clearInterval(musicTimer);
+          musicTimer = null;
+        }
+      }
+
+      function setMusicStyle(style) {
+        currentStyle = style;
+        if (musicEnabled) startMusic();
+      }
+
+      function toggleMusic() {
+        musicEnabled = !musicEnabled;
+        if (musicEnabled) startMusic();
+        else stopMusic();
+        return musicEnabled;
+      }
+
+      function toggleSfx() {
+        sfxEnabled = !sfxEnabled;
+        return sfxEnabled;
+      }
+
+      function sfx(freq, dur = 0.09, type = "triangle", vol = 0.09) {
+        if (!sfxEnabled) return;
+        playNote(freq, dur, type, vol);
+      }
+
+      function haptic(pattern) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(pattern); } catch (_) {}
+        }
+      }
+
+      return {
+        select: () => { sfx(440, 0.06, "sine", 0.07); haptic(10); },
+        move: () => { sfx(520, 0.09, "triangle", 0.1); haptic(15); },
+        capture: () => { sfx(230, 0.14, "sawtooth", 0.11); setTimeout(() => sfx(660, 0.1, "triangle", 0.09), 65); haptic([25, 25, 25]); },
+        king: () => { sfx(587.33, 0.1, "sine", 0.11); setTimeout(() => sfx(880, 0.18, "sine", 0.11), 90); haptic([20, 30, 40]); },
+        win: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => sfx(f, 0.15, "triangle", 0.11), i * 90)); },
+        startMusic,
+        stopMusic,
+        setMusicStyle,
+        toggleMusic,
+        toggleSfx
+      };
+    })();
+
+    /* =========================================================================
+       4. MULTI-VARIANT CHECKERS ENGINE
+       Variants:
+       - american: 8x8, 12/side, diag forward man, 1-step king, forced capture
+       - international: 10x10, 20/side, diag fwd+back man cap, flying king, max capture
+       - brazilian: 8x8, 12/side, diag fwd+back man cap, flying king, max capture
+       - spanish: 8x8, 12/side, diag fwd-only man, flying king, quantity + king priority
+       - turkish: 8x8, 16/side (ranks 2 & 3), orthogonal fwd/left/right man, flying rook king,
+                  immediate mid-chain capture removal, max capture
+       - russian: 8x8, 12/side, diag fwd+back man cap, flying king, promote mid-chain on far rank
+       - italian: 8x8, 12/side, diag fwd-only man & cap, 1-step king, man cannot cap king
+       ========================================================================= */
+    // Piece codes: 0 = empty, 1 = Bottom-side Man, 2 = Bottom-side King, -1 = Top-side Man, -2 = Top-side King
+    const CheckersGame = (() => {
+      const VARIANTS = {
+        american: {
+          size: 8,
+          name: "American/English",
+          orthogonal: false,
+          flyingKings: false,
+          manCanCaptureBack: false,
+          manCanCaptureKing: true,
+          maxCaptureRule: false,
+          kingPriorityRule: false,
+          promoteMidChain: false,
+          removeCapturedImmediately: false
+        },
+        international: {
+          size: 10,
+          name: "International",
+          orthogonal: false,
+          flyingKings: true,
+          manCanCaptureBack: true,
+          manCanCaptureKing: true,
+          maxCaptureRule: true,
+          kingPriorityRule: false,
+          promoteMidChain: false,
+          removeCapturedImmediately: false
+        },
+        brazilian: {
+          size: 8,
+          name: "Brazilian",
+          orthogonal: false,
+          flyingKings: true,
+          manCanCaptureBack: true,
+          manCanCaptureKing: true,
+          maxCaptureRule: true,
+          kingPriorityRule: false,
+          promoteMidChain: false,
+          removeCapturedImmediately: false
+        },
+        spanish: {
+          size: 8,
+          name: "Spanish Damas",
+          orthogonal: false,
+          flyingKings: true,
+          manCanCaptureBack: false,
+          manCanCaptureKing: true,
+          maxCaptureRule: true,
+          kingPriorityRule: true,
+          promoteMidChain: false,
+          removeCapturedImmediately: false
+        },
+        turkish: {
+          size: 8,
+          name: "Turkish Dama",
+          orthogonal: true,
+          flyingKings: true,
+          manCanCaptureBack: false,
+          manCanCaptureKing: true,
+          maxCaptureRule: true,
+          kingPriorityRule: false,
+          promoteMidChain: false,
+          removeCapturedImmediately: true
+        },
+        russian: {
+          size: 8,
+          name: "Russian Shashki",
+          orthogonal: false,
+          flyingKings: true,
+          manCanCaptureBack: true,
+          manCanCaptureKing: true,
+          maxCaptureRule: false,
+          kingPriorityRule: false,
+          promoteMidChain: true,
+          removeCapturedImmediately: false
+        },
+        italian: {
+          size: 8,
+          name: "Italian Dama",
+          orthogonal: false,
+          flyingKings: false,
+          manCanCaptureBack: false,
+          manCanCaptureKing: false,
+          maxCaptureRule: true,
+          kingPriorityRule: true,
+          promoteMidChain: false,
+          removeCapturedImmediately: false
+        }
+      };
+
+      const COLOR_THEMES = {
+        crimson_ivory: {
+          p1Light: "#ff6b78", p1Main: "#e63946", p1Dark: "#9e1b26", p1Border: "#ffb3ba", p1Crown: "#f5c451", p1Text: "#ffffff",
+          p2Light: "#ffffff", p2Main: "#f1faee", p2Dark: "#b8c4d4", p2Border: "#ffffff", p2Crown: "#b45309", p2Text: "#111827"
+        },
+        obsidian_gold: {
+          p1Light: "#4b5563", p1Main: "#1f2937", p1Dark: "#090d16", p1Border: "#f5c451", p1Crown: "#f5c451", p1Text: "#f5c451",
+          p2Light: "#fde68a", p2Main: "#f5c451", p2Dark: "#b45309", p2Border: "#fffbeb", p2Text: "#111827"
+        },
+        emerald_pearl: {
+          p1Light: "#6ee7b7", p1Main: "#10b981", p1Dark: "#065f46", p1Border: "#a7f3d0", p1Crown: "#fef08a", p1Text: "#ffffff",
+          p2Light: "#ffffff", p2Main: "#e2e8f0", p2Dark: "#94a3b8", p2Border: "#f8fafc", p2Text: "#0f172a"
+        },
+        sapphire_rose: {
+          p1Light: "#93c5fd", p1Main: "#2563eb", p1Dark: "#1e3a8a", p1Border: "#bfdbfe", p1Crown: "#fde047", p1Text: "#ffffff",
+          p2Light: "#fda4af", p2Main: "#f43f5e", p2Dark: "#9f1239", p2Border: "#fecdd3", p2Text: "#ffffff"
+        }
+      };
+
+      let board = [];
+      let turn = 1; // 1 = Bottom side, -1 = Top side
+      let selected = null;
+      let legalMoves = [];
+      let mustContinueFrom = null;
+      let moveCount = 0;
+      let matchesPlayed = 0;
+      let gameOver = false;
+      let aiTimer = null;
+
+      const boardEl = document.getElementById("board");
+      const variantSelect = document.getElementById("variantSelect");
+      const modeSelect = document.getElementById("modeSelect");
+      const sideSelect = document.getElementById("sideSelect");
+      const colorThemeSelect = document.getElementById("colorThemeSelect");
+      const diffSelect = document.getElementById("diffSelect");
+
+      function getRule() {
+        return VARIANTS[variantSelect.value] || VARIANTS.american;
+      }
+
+      function getHumanSide() {
+        return sideSelect.value === "top_second" ? -1 : 1;
+      }
+
+      function isBottomPiece(v) { return v === 1 || v === 2; }
+      function isTopPiece(v) { return v === -1 || v === -2; }
+      function isKing(v) { return Math.abs(v) === 2; }
+      function belongsTo(v, side) { return side === 1 ? isBottomPiece(v) : isTopPiece(v); }
+      function inBounds(r, c, n) { return r >= 0 && r < n && c >= 0 && c < n; }
+
+      function applyColorTheme() {
+        const t = COLOR_THEMES[colorThemeSelect.value] || COLOR_THEMES.crimson_ivory;
+        const root = document.documentElement.style;
+        root.setProperty("--p1-light", t.p1Light);
+        root.setProperty("--p1-main", t.p1Main);
+        root.setProperty("--p1-dark", t.p1Dark);
+        root.setProperty("--p1-border", t.p1Border);
+        root.setProperty("--p1-crown", t.p1Crown);
+        root.setProperty("--p1-text", t.p1Text);
+
+        root.setProperty("--p2-light", t.p2Light);
+        root.setProperty("--p2-main", t.p2Main);
+        root.setProperty("--p2-dark", t.p2Dark);
+        root.setProperty("--p2-border", t.p2Border);
+        root.setProperty("--p2-crown", t.p2Crown);
+        root.setProperty("--p2-text", t.p2Text);
+      }
+
+      function createBoard() {
+        const rule = getRule();
+        const n = rule.size;
+        const b = Array.from({ length: n }, () => Array(n).fill(0));
+
+        if (variantSelect.value === "turkish") {
+          // Turkish Dama: 16 pieces per side on ranks 2 and 3 (indices 1,2 for Top; 5,6 for Bottom)
+          for (let r = 1; r <= 2; r++) {
+            for (let c = 0; c < n; c++) b[r][c] = -1;
+          }
+          for (let r = n - 3; r <= n - 2; r++) {
+            for (let c = 0; c < n; c++) b[r][c] = 1;
+          }
+          return b;
+        }
+
+        const rowsPerSide = n === 10 ? 4 : 3;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if ((r + c) % 2 === 1) {
+              if (r < rowsPerSide) b[r][c] = -1;
+              else if (r >= n - rowsPerSide) b[r][c] = 1;
+            }
+          }
+        }
+        return b;
+      }
+
+      function getPieceMoves(b, r, c, capturesOnly = false) {
+        const rule = getRule();
+        const n = rule.size;
+        const piece = b[r][c];
+        if (!piece) return [];
+
+        const side = isBottomPiece(piece) ? 1 : -1;
+        const king = isKing(piece);
+        const fwd = side === 1 ? -1 : 1;
+
+        const captures = [];
+        const steps = [];
+
+        if (rule.orthogonal) {
+          // Turkish Dama orthogonal rules
+          const dirs = king
+            ? [[-1, 0], [1, 0], [0, -1], [0, 1]]
+            : [[fwd, 0], [0, -1], [0, 1]];
+
+          for (const [dr, dc] of dirs) {
+            if (!king) {
+              // Step
+              const nr = r + dr;
+              const nc = c + dc;
+              if (!capturesOnly && inBounds(nr, nc, n) && b[nr][nc] === 0) {
+                steps.push({ from: { r, c }, to: { r: nr, c: nc }, capture: null });
+              }
+              // Jump over adjacent opponent
+              const jr = r + dr;
+              const jc = c + dc;
+              const lr = r + dr * 2;
+              const lc = c + dc * 2;
+              if (inBounds(jr, jc, n) && inBounds(lr, lc, n) && b[jr][jc] !== 0 && !belongsTo(b[jr][jc], side) && b[lr][lc] === 0) {
+                captures.push({ from: { r, c }, to: { r: lr, c: lc }, capture: { r: jr, c: jc } });
+              }
+            } else {
+              // Flying King along row/col
+              let nr = r + dr;
+              let nc = c + dc;
+              let enemyFound = null;
+              while (inBounds(nr, nc, n)) {
+                const cellVal = b[nr][nc];
+                if (cellVal === 0) {
+                  if (!enemyFound && !capturesOnly) {
+                    steps.push({ from: { r, c }, to: { r: nr, c: nc }, capture: null });
+                  } else if (enemyFound) {
+                    captures.push({ from: { r, c }, to: { r: nr, c: nc }, capture: enemyFound });
+                  }
+                } else if (belongsTo(cellVal, side)) {
+                  break;
+                } else {
+                  if (enemyFound) break;
+                  enemyFound = { r: nr, c: nc };
+                }
+                nr += dr;
+                nc += dc;
+              }
+            }
+          }
+          return captures.length > 0 ? captures : (capturesOnly ? [] : steps);
+        }
+
+        // Diagonal Checkers / Draughts variants
+        const stepDirs = king
+          ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+          : [[fwd, -1], [fwd, 1]];
+
+        const capDirs = king || rule.manCanCaptureBack
+          ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+          : [[fwd, -1], [fwd, 1]];
+
+        if (!capturesOnly) {
+          for (const [dr, dc] of stepDirs) {
+            if (rule.flyingKings && king) {
+              let nr = r + dr;
+              let nc = c + dc;
+              while (inBounds(nr, nc, n) && b[nr][nc] === 0) {
+                steps.push({ from: { r, c }, to: { r: nr, c: nc }, capture: null });
+                nr += dr;
+                nc += dc;
+              }
+            } else {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (inBounds(nr, nc, n) && b[nr][nc] === 0) {
+                steps.push({ from: { r, c }, to: { r: nr, c: nc }, capture: null });
+              }
+            }
+          }
+        }
+
+        for (const [dr, dc] of capDirs) {
+          if (rule.flyingKings && king) {
+            let nr = r + dr;
+            let nc = c + dc;
+            let enemy = null;
+            while (inBounds(nr, nc, n)) {
+              const val = b[nr][nc];
+              if (val === 0) {
+                if (enemy) {
+                  captures.push({ from: { r, c }, to: { r: nr, c: nc }, capture: enemy });
+                }
+              } else if (belongsTo(val, side)) {
+                break;
+              } else {
+                if (enemy) break;
+                enemy = { r: nr, c: nc };
+              }
+              nr += dr;
+              nc += dc;
+            }
+          } else {
+            const jr = r + dr;
+            const jc = c + dc;
+            const lr = r + dr * 2;
+            const lc = c + dc * 2;
+            if (inBounds(jr, jc, n) && inBounds(lr, lc, n)) {
+              const mid = b[jr][jc];
+              if (mid !== 0 && !belongsTo(mid, side) && b[lr][lc] === 0) {
+                if (!king && !rule.manCanCaptureKing && isKing(mid)) continue;
+                captures.push({ from: { r, c }, to: { r: lr, c: lc }, capture: { r: jr, c: jc } });
+              }
+            }
+          }
+        }
+
+        return captures.length > 0 ? captures : (capturesOnly ? [] : steps);
+      }
+
+      function countChainDepth(b, move, side, depth = 1) {
+        const rule = getRule();
+        const nextB = b.map(row => [...row]);
+        let piece = nextB[move.from.r][move.from.c];
+        nextB[move.from.r][move.from.c] = 0;
+        if (move.capture) nextB[move.capture.r][move.capture.c] = 0;
+        nextB[move.to.r][move.to.c] = piece;
+
+        if (rule.promoteMidChain) {
+          if (piece === 1 && move.to.r === 0) nextB[move.to.r][move.to.c] = 2;
+          if (piece === -1 && move.to.r === rule.size - 1) nextB[move.to.r][move.to.c] = -2;
+        }
+
+        const followUps = getPieceMoves(nextB, move.to.r, move.to.c, true);
+        if (followUps.length === 0) return depth;
+        let maxSub = depth;
+        for (const f of followUps) {
+          const d = countChainDepth(nextB, f, side, depth + 1);
+          if (d > maxSub) maxSub = d;
+        }
+        return maxSub;
+      }
+
+      function getAllPlayerMoves(b, side, lockOrigin = null) {
+        const rule = getRule();
+        const n = rule.size;
+        let caps = [];
+        let steps = [];
+
+        if (lockOrigin) {
+          return getPieceMoves(b, lockOrigin.r, lockOrigin.c, true);
+        }
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (belongsTo(b[r][c], side)) {
+              const moves = getPieceMoves(b, r, c, false);
+              for (const m of moves) {
+                if (m.capture) caps.push(m);
+                else steps.push(m);
+              }
+            }
+          }
+        }
+
+        if (caps.length === 0) return steps;
+
+        if (rule.maxCaptureRule || rule.kingPriorityRule) {
+          const scored = caps.map(m => {
+            const chainLen = countChainDepth(b, m, side, 1);
+            const targetVal = b[m.capture.r][m.capture.c];
+            const kingBonus = rule.kingPriorityRule && isKing(targetVal) ? 10 : 0;
+            return { move: m, score: chainLen * 100 + kingBonus };
+          });
+          const bestScore = Math.max(...scored.map(s => s.score));
+          return scored.filter(s => s.score === bestScore).map(s => s.move);
+        }
+
+        return caps;
+      }
+
+      function applyMove(b, move, midChain = false) {
+        const rule = getRule();
+        const n = rule.size;
+        const next = b.map(row => [...row]);
+        let piece = next[move.from.r][move.from.c];
+        next[move.from.r][move.from.c] = 0;
+
+        let captured = false;
+        if (move.capture) {
+          next[move.capture.r][move.capture.c] = 0;
+          captured = true;
+        }
+
+        next[move.to.r][move.to.c] = piece;
+
+        let crowned = false;
+        const reachedEnd = (piece === 1 && move.to.r === 0) || (piece === -1 && move.to.r === n - 1);
+        if (reachedEnd && (!midChain || rule.promoteMidChain)) {
+          next[move.to.r][move.to.c] = piece > 0 ? 2 : -2;
+          crowned = true;
+        }
+
+        return { board: next, captured, crowned };
+      }
+
+      function newMatch() {
+        clearTimeout(aiTimer);
+        applyColorTheme();
+        board = createBoard();
+        turn = 1; // Bottom side moves first
+        selected = null;
+        legalMoves = [];
+        mustContinueFrom = null;
+        moveCount = 0;
+        gameOver = false;
+        document.getElementById("gameOverModal").classList.remove("open");
+        updateHUDLabels();
+        render();
+
+        const humanSide = getHumanSide();
+        if (modeSelect.value === "ai" && humanSide !== turn) {
+          setStatus(`${getRule().name}: AI opening move...`);
+          aiTimer = setTimeout(runAITurn, 360);
+        } else {
+          setStatus(`${getRule().name} • ${turn === 1 ? "Bottom" : "Top"} side to move`);
+        }
+      }
+
+      function updateHUDLabels() {
+        const isAI = modeSelect.value === "ai";
+        const humanSide = getHumanSide();
+        diffSelect.style.display = isAI ? "block" : "none";
+
+        if (!isAI) {
+          document.getElementById("p1Label").textContent = "BOTTOM (P1)";
+          document.getElementById("p2Label").textContent = "TOP (P2)";
+        } else if (humanSide === 1) {
+          document.getElementById("p1Label").textContent = "YOU (BOTTOM)";
+          document.getElementById("p2Label").textContent = "AI (TOP)";
+        } else {
+          document.getElementById("p1Label").textContent = "AI (BOTTOM)";
+          document.getElementById("p2Label").textContent = "YOU (TOP)";
+        }
+      }
+
+      function setStatus(msg) {
+        document.getElementById("statusMsg").textContent = msg;
+      }
+
+      function handleCellClick(r, c) {
+        if (gameOver) return;
+        const isAI = modeSelect.value === "ai";
+        const humanSide = getHumanSide();
+        if (isAI && turn !== humanSide) return;
+
+        const playerMoves = getAllPlayerMoves(board, turn, mustContinueFrom);
+        const clickedMove = legalMoves.find(m => m.to.r === r && m.to.c === c);
+
+        if (selected && clickedMove) {
+          executeHumanMove(clickedMove);
+          return;
+        }
+
+        if (mustContinueFrom) {
+          setStatus("Continue multi-jump chain!");
+          return;
+        }
+
+        const piece = board[r][c];
+        if (piece !== 0 && belongsTo(piece, turn)) {
+          const movesForPiece = playerMoves.filter(m => m.from.r === r && m.from.c === c);
+          if (movesForPiece.length === 0) {
+            setStatus("Mandatory capture or another piece has priority.");
+            return;
+          }
+          selected = { r, c };
+          legalMoves = movesForPiece;
+          AudioEngine.select();
+          render();
+        } else {
+          selected = null;
+          legalMoves = [];
+          render();
+        }
+      }
+
+      function executeHumanMove(move) {
+        const rule = getRule();
+        const res = applyMove(board, move, true);
+        board = res.board;
+        moveCount++;
+
+        if (res.crowned) AudioEngine.king();
+        else if (res.captured) AudioEngine.capture();
+        else AudioEngine.move();
+
+        if (res.captured && (!res.crowned || rule.promoteMidChain)) {
+          const followUps = getPieceMoves(board, move.to.r, move.to.c, true);
+          if (followUps.length > 0) {
+            mustContinueFrom = { r: move.to.r, c: move.to.c };
+            selected = { r: move.to.r, c: move.to.c };
+            legalMoves = followUps;
+            render();
+            setStatus("Multi-jump available! Tap next capture square.");
+            return;
+          }
+        }
+
+        // Finalize promotion if not promoted mid-chain
+        if (!res.crowned) {
+          const n = rule.size;
+          const p = board[move.to.r][move.to.c];
+          if (p === 1 && move.to.r === 0) { board[move.to.r][move.to.c] = 2; AudioEngine.king(); }
+          if (p === -1 && move.to.r === n - 1) { board[move.to.r][move.to.c] = -2; AudioEngine.king(); }
+        }
+
+        mustContinueFrom = null;
+        selected = null;
+        legalMoves = [];
+        turn = turn === 1 ? -1 : 1;
+        render();
+
+        if (!checkGameOver()) {
+          if (modeSelect.value === "ai" && turn !== getHumanSide()) {
+            setStatus("AI thinking...");
+            aiTimer = setTimeout(runAITurn, 340);
+          } else {
+            setStatus(turn === 1 ? "Bottom side turn" : "Top side turn");
+          }
+        }
+      }
+
+      function evaluateForSide(b, aiSide) {
+        const n = b.length;
+        let score = 0;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const p = b[r][c];
+            if (!p) continue;
+            const val = Math.abs(p) === 2 ? 180 : 100;
+            const adv = p > 0 ? (n - 1 - r) * 3 : r * 3;
+            const total = val + adv;
+            score += (p > 0 ? 1 : -1) === aiSide ? total : -total;
+          }
+        }
+        return score;
+      }
+
+      function chooseAIMove(b, aiSide, lockOrigin = null) {
+        const moves = getAllPlayerMoves(b, aiSide, lockOrigin);
+        if (moves.length === 0) return null;
+
+        const diff = diffSelect.value;
+        if (diff === "easy") {
+          return moves[Math.floor(Math.random() * moves.length)];
+        }
+
+        let best = moves[0];
+        let bestScore = -Infinity;
+        const oppSide = aiSide === 1 ? -1 : 1;
+
+        for (const m of moves) {
+          const sim1 = applyMove(b, m, false);
+          let score = evaluateForSide(sim1.board, aiSide) + (m.capture ? 45 : 0) + (sim1.crowned ? 35 : 0);
+
+          if (diff === "hard") {
+            const oppMoves = getAllPlayerMoves(sim1.board, oppSide, null);
+            if (oppMoves.length > 0) {
+              let worst = Infinity;
+              for (const om of oppMoves) {
+                const sim2 = applyMove(sim1.board, om, false);
+                const s2 = evaluateForSide(sim2.board, aiSide) - (om.capture ? 45 : 0);
+                if (s2 < worst) worst = s2;
+              }
+              score = worst;
+            }
+          }
+
+          score += Math.random() * 5;
+          if (score > bestScore) {
+            bestScore = score;
+            best = m;
+          }
+        }
+        return best;
+      }
+
+      function runAITurn() {
+        const aiSide = turn;
+        const isAI = modeSelect.value === "ai" && aiSide !== getHumanSide();
+        if (gameOver || !isAI) return;
+
+        const rule = getRule();
+        let chainOrigin = null;
+
+        while (true) {
+          const move = chooseAIMove(board, aiSide, chainOrigin);
+          if (!move) break;
+
+          const res = applyMove(board, move, true);
+          board = res.board;
+          moveCount++;
+
+          if (res.crowned) AudioEngine.king();
+          else if (res.captured) AudioEngine.capture();
+          else AudioEngine.move();
+
+          if (res.captured && (!res.crowned || rule.promoteMidChain)) {
+            const nextJumps = getPieceMoves(board, move.to.r, move.to.c, true);
+            if (nextJumps.length > 0) {
+              chainOrigin = { r: move.to.r, c: move.to.c };
+              continue;
+            }
+          }
+          break;
+        }
+
+        turn = aiSide === 1 ? -1 : 1;
+        render();
+
+        if (!checkGameOver()) {
+          setStatus("Your turn!");
+        }
+      }
+
+      function checkGameOver() {
+        const n = board.length;
+        let p1Count = 0;
+        let p2Count = 0;
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (isBottomPiece(board[r][c])) p1Count++;
+            else if (isTopPiece(board[r][c])) p2Count++;
+          }
+        }
+
+        const nextMoves = getAllPlayerMoves(board, turn, null);
+        if (p1Count === 0 || p2Count === 0 || nextMoves.length === 0) {
+          gameOver = true;
+          matchesPlayed++;
+
+          const winnerSide =
+            p1Count === 0 || (turn === 1 && nextMoves.length === 0) ? -1 : 1;
+
+          const isAI = modeSelect.value === "ai";
+          const humanSide = getHumanSide();
+          let label = "";
+
+          if (isAI) {
+            label = winnerSide === humanSide ? "YOU WIN THE MATCH!" : "AI WINS THE MATCH";
+          } else {
+            label = winnerSide === 1 ? "BOTTOM (P1) WINS!" : "TOP (P2) WINS!";
+          }
+
+          AudioEngine.win();
+          document.getElementById("winnerTitle").textContent = "MATCH COMPLETE";
+          document.getElementById("winnerSummary").textContent = `${label} • Moves: ${moveCount}`;
+          document.getElementById("gameOverModal").classList.add("open");
+          AdBridge.onMatchEnd(matchesPlayed);
+          return true;
+        }
+        return false;
+      }
+
+      function render() {
+        const n = board.length;
+        boardEl.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+        boardEl.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+        boardEl.innerHTML = "";
+
+        let p1Count = 0;
+        let p2Count = 0;
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const val = board[r][c];
+            if (isBottomPiece(val)) p1Count++;
+            else if (isTopPiece(val)) p2Count++;
+
+            const cell = document.createElement("div");
+            const isDark = (r + c) % 2 === 1;
+            cell.className = `cell ${isDark ? "dark" : "light"}`;
+
+            if (selected && selected.r === r && selected.c === c) {
+              cell.classList.add("selected");
+            }
+
+            const moveMatch = legalMoves.find(m => m.to.r === r && m.to.c === c);
+            if (moveMatch) {
+              cell.classList.add(moveMatch.capture ? "valid-capture" : "valid-move");
+            }
+
+            if (val !== 0) {
+              const piece = document.createElement("div");
+              piece.className = `piece ${isBottomPiece(val) ? "p1" : "p2"} ${isKing(val) ? "king" : ""}`;
+              cell.appendChild(piece);
+            }
+
+            cell.addEventListener("click", () => handleCellClick(r, c));
+            boardEl.appendChild(cell);
+          }
+        }
+
+        document.getElementById("p1Count").textContent = p1Count;
+        document.getElementById("p2Count").textContent = p2Count;
+        document.getElementById("movesCounter").innerHTML = `MOVES: <strong>${moveCount}</strong>`;
+
+        const pill = document.getElementById("turnPill");
+        const p1Box = document.getElementById("p1Box");
+        const p2Box = document.getElementById("p2Box");
+
+        if (turn === 1) {
+          pill.textContent = "BOTTOM TURN";
+          p1Box.classList.add("active");
+          p2Box.classList.remove("active");
+        } else {
+          pill.textContent = "TOP TURN";
+          p2Box.classList.add("active");
+          p1Box.classList.remove("active");
+        }
+      }
+
+      return { newMatch, applyColorTheme };
+    })();
+
+    /* =========================================================================
+       5. UI BINDINGS & INITIALIZATION
+       ========================================================================= */
+    document.getElementById("newGameBtn").addEventListener("click", CheckersGame.newMatch);
+    document.getElementById("playAgainBtn").addEventListener("click", CheckersGame.newMatch);
+
+    ["variantSelect", "modeSelect", "sideSelect", "diffSelect"].forEach(id => {
+      document.getElementById(id).addEventListener("change", CheckersGame.newMatch);
+    });
+
+    document.getElementById("colorThemeSelect").addEventListener("change", () => {
+      CheckersGame.applyColorTheme();
+    });
+
+    document.getElementById("musicThemeSelect").addEventListener("change", (e) => {
+      AudioEngine.setMusicStyle(e.target.value);
+    });
+
+    document.getElementById("musicBtn").addEventListener("click", (e) => {
+      const on = AudioEngine.toggleMusic();
+      e.target.textContent = on ? "BGM:ON" : "BGM:OFF";
+      e.target.classList.toggle("active-music", on);
+    });
+
+    document.getElementById("sfxBtn").addEventListener("click", (e) => {
+      const on = AudioEngine.toggleSfx();
+      e.target.textContent = on ? "SFX:ON" : "SFX:OFF";
+    });
+
+    document.getElementById("installBtn").addEventListener("click", () => {
+      document.getElementById("installModal").classList.add("open");
+    });
+    document.getElementById("closeInstallModal").addEventListener("click", () => {
+      document.getElementById("installModal").classList.remove("open");
+    });
+
+    document.getElementById("monetizeBtn").addEventListener("click", () => {
+      document.getElementById("monetizeModal").classList.add("open");
+    });
+    document.getElementById("closeMonetizeModal").addEventListener("click", () => {
+      document.getElementById("monetizeModal").classList.remove("open");
+    });
+    document.getElementById("toggleAdsBtn").addEventListener("click", AdBridge.toggleBanner);
+    document.getElementById("simUnlockBtn").addEventListener("click", (e) => {
+      AdBridge.toggleAdsRemoved();
+      e.target.textContent = document.getElementById("adBanner").classList.contains("hidden")
+        ? "NO-ADS ACTIVE (RESTORE)"
+        : "SIMULATE NO-ADS";
+    });
+
+    // Start procedural background music on first user interaction
+    document.addEventListener("pointerdown", () => {
+      AudioEngine.startMusic();
+    }, { once: true });
+
+    PWA.init();
+    AdBridge.refreshUI();
+    CheckersGame.newMatch();
+  </script>
+</body>
+</html>
